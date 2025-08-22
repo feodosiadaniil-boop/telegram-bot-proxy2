@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор жалоб для Radmir</title>
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --accent-color: #ff0000;
+            --bg-color: #121212;
+            --text-color: #ffffff;
+            --input-bg: #1e1e1e;
+            --border-color: #333;
+            --server-inactive: #2a2a2a;
+            --success-color: #00cc66;
+            --card-bg: #1a1a1a;
+            --progress-bg: #2a2a2a;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+        
+        .light-theme {
+            --accent-color: #e53935;
+            --bg-color: #f5f5f5;
+            --text-color: #212121;
+            --input-bg: #ffffff;
+            --border-color: #e0e0e0;
+            --server-inactive: #eeeeee;
+            --success-color: #00c853;
+            --card-bg: #ffffff;
+            --progress-bg: #e0e0e0;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Unbounded', sans-serif;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        h2 {
+            font-size: 22px;
+            margin: 20px 0 15px;
+            color: var(--accent-color);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-color);
+            font-size: 16px;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(229, 57, 53, 0.2);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        button:hover {
+            background-color: #cc0000;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+        
+        .complaint-preview {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 4px;
+            margin: 20px 0;
+            white-space: pre-line;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-right: 10px;
+        }
+        
+        .status-new { background-color: green; }
+        .status-24h { background-color: yellow; color: black; }
+        .status-48h { background-color: orange; }
+        .status-60h { background-color: red; }
+        .status-expired { background-color: black; }
+        .status-published { background-color: #0066cc; }
+        
+        .complaint-item {
+            border-left: 4px solid;
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: var(--card-bg);
+            border-radius: 4px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s;
+        }
+        
+        .complaint-item:hover {
+            transform: translateY(-3px);
+        }
+        
+        .complaint-new { border-left-color: green; }
+        .complaint-24h { border-left-color: yellow; }
+        .complaint-48h { border-left-color: orange; }
+        .complaint-60h { border-left-color: red; }
+        .complaint-expired { border-left-color: black; }
+        .complaint-published { border-left-color: #0066cc; }
+        
+        /* Стиль для затемнения отправленных жалоб */
+        .complaint-published-opacity {
+            opacity: 0.7;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .action-buttons button {
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow);
+            animation: slideIn 0.3s;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .modal-buttons button {
+            width: auto;
+        }
+        
+        .timestamp {
+            font-size: 12px;
+            color: #999;
+            margin-top: 10px;
+        }
+        
+        .time-left {
+            font-weight: 700;
+            margin-top: 5px;
+        }
+        
+        /* Стили для переключателя серверов */
+        .server-switcher {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            background-color: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+        
+        .server-option {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            background-color: var(--server-inactive);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        
+        .server-option:hover {
+            background-color: #333;
+            transform: translateY(-3px);
+        }
+        
+        .light-theme .server-option:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .server-option.active {
+            background-color: var(--accent-color);
+            border-color: #fff;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+        }
+        
+        .server-option h3 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        
+        .server-option p {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .server-icon {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+        
+        /* Новые стили для дополнительных функций */
+        .theme-switcher {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: var(--card-bg);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+        }
+        
+        .search-box {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .search-box input {
+            padding-left: 40px;
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+        
+        .progress-container {
+            margin: 20px 0;
+            background-color: var(--progress-bg);
+            border-radius: 10px;
+            height: 10px;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            border-radius: 10px;
+            background-color: var(--accent-color);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+        }
+        
+        .tab.active {
+            border-bottom-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        /* Добавьте в секцию стилей */
+        .datetime-wrapper {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .datetime-wrapper::after {
+            content: '📅';
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            font-size: 18px;
+        }
+
+        .templates-container {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+        
+        .template-section {
+            margin-bottom: 25px;
+        }
+        
+        .template-section h3 {
+            margin-bottom: 15px;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .template-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .template-item {
+            background-color: var(--input-bg);
+            padding: 10px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .template-item:hover {
+            background-color: var(--accent-color);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .template-item .count {
+            background-color: var(--accent-color);
+            color: white;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        
+        .add-template-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .add-template-form input {
+            flex: 1;
+        }
+        
+        .add-template-form button {
+            width: auto;
+            padding: 10px 20px;
+        }
+        
+        .history-item {
+            background-color: var(--card-bg);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .history-item:hover {
+            transform: translateY(-3px);
+        }
+        
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .auto-save-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--success-color);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 4px;
+            box-shadow: var(--shadow);
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s;
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        /* Стили для выпадающих списков */
+        .suggestions-container {
+            position: relative;
+        }
+        
+        .suggestions-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 10;
+            box-shadow: var(--shadow);
+        }
+        
+        .suggestion-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .suggestion-item:hover {
+            background-color: var(--accent-color);
+            color: white;
+        }
+        
+        .suggestion-count {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        
+        /* Стили для Telegram бота */
+        .telegram-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+        
+        .telegram-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .telegram-controls button {
+            width: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Генератор жалоб для форума Radmir</h1>
+            <p>Заполните форму для создания жалобы по шаблону</p>
+            <div class="theme-switcher" id="themeSwitcher">
+                <i class="fas fa-moon"></i>
+            </div>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="form">Форма</div>
+            <div class="tab" data-tab="templates">Шаблоны</div>
+            <div class="tab" data-tab="history">История</div>
+            <div class="tab" data-tab="telegram">Telegram</div>
+        </div>
+        
+        <div class="tab-content active" id="form-tab">
+            <div class="server-switcher">
+                <div class="server-option active" data-server="1">
+                    <div class="server-icon">①</div>
+                    <h3>Сервер 1</h3>
+                    <p>Основной сервер</p>
+                </div>
+                <div class="server-option" data-server="12">
+                    <div class="server-icon">⑫</div>
+                    <h3>Сервер 12</h3>
+                    <p>Новый сервер</p>
+                </div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            
+            <section id="complaint-form">
+                <h2 class="section-title">
+                    <i class="fas fa-file-alt"></i>
+                    <span>Форма жалобы</span>
+                </h2>
+                
+                <div class="form-group">
+                    <label for="yourNickname">Ваш ник</label>
+                    <div class="suggestions-container">
+                        <input type="text" id="yourNickname" placeholder="Введите ваш никнейм" autocomplete="off">
+                        <div class="suggestions-list hidden" id="nicknameSuggestions"></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="violatorNickname">Ник нарушителя</label>
+                    <input type="text" id="violatorNickname" placeholder="Введите ник нарушителя">
+                </div>
+                
+                <div class="form-group">
+                    <label for="violationDate">Дата и время нарушения</label>
+                    <div class="datetime-wrapper" onclick="document.getElementById('violationDate').showPicker()">
+                        <input type="datetime-local" id="violationDate">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="violation">Нарушение</label>
+                    <div class="suggestions-container">
+                        <textarea id="violation" rows="3" placeholder="Опишите нарушение"></textarea>
+                        <div class="suggestions-list hidden" id="violationSuggestions"></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="affiliation">Принадлежность нарушителя</label>
+                    <select id="affiliation">
+                        <option value="none">Не состоит</option>
+                        <option value="org">Организация</option>
+                        <option value="gang">Банда</option>
+                    </select>
+                </div>
+                
+                <div class="form-group hidden" id="affiliationNameGroup">
+                    <label for="affiliationName" id="affiliationNameLabel">Название организации</label>
+                    <input type="text" id="affiliationName" placeholder="Введите название">
+                </div>
+                
+                <div class="form-group">
+                    <label for="evidence">Доказательства</label>
+                    <textarea id="evidence" rows="4" placeholder="Опишите доказательства нарушения (ссылками или текстом)"></textarea>
+                </div>
+                
+                <button id="generateBtn">
+                    <i class="fas fa-bolt"></i>
+                    Сгенерировать жалобу
+                </button>
+            </section>
+            
+            <section id="preview-section" class="hidden">
+                <h2 class="section-title">
+                    <i class="fas fa-eye"></i>
+                    <span>Предпросмотр жалобы</span>
+                </h2>
+                <div class="complaint-preview" id="complaintPreview"></div>
+                
+                <div class="action-buttons">
+                    <button id="copyBtn">
+                        <i class="fas fa-copy"></i>
+                        Копировать в буфер
+                    </button>
+                    <button id="publishBtn">
+                        <i class="fas fa-paper-plane"></i>
+                        Перейти к публикации
+                    </button>
+                    <button id="saveDraftBtn">
+                        <i class="fas fa-save"></i>
+                        Сохранить как черновик
+                    </button>
+                </div>
+            </section>
+        </div>
+        
+        <div class="tab-content" id="templates-tab">
+            <h2 class="section-title">
+                <i class="fas fa-clone"></i>
+                <span>Управление шаблонами</span>
+            </h2>
+            
+            <div class="templates-container">
+                <div class="template-section">
+                    <h3><i class="fas fa-user"></i> Шаблоны вашего ника</h3>
+                    <div class="template-items" id="nicknameTemplates">
+                        <!-- Сюда будут добавляться шаблоны -->
+                    </div>
+                    <div class="add-template-form">
+                        <input type="text" id="newNicknameTemplate" placeholder="Введите новый ник">
+                        <button id="addNicknameTemplateBtn">
+                            <i class="fas fa-plus"></i> Добавить
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="template-section">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Шаблоны нарушений</h3>
+                    <div class="template-items" id="violationTemplates">
+                        <!-- Сюда будут добавляться шаблоны -->
+                    </div>
+                    <div class="add-template-form">
+                        <input type="text" id="newViolationTemplate" placeholder="Введите новое нарушение">
+                        <button id="addViolationTemplateBtn">
+                            <i class="fas fa-plus"></i> Добавить
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="history-tab">
+            <h2 class="section-title">
+                <i class="fas fa-history"></i>
+                <span>История жалоб</span>
+            </h2>
+            
+            <div class="search-box">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" id="searchInput" placeholder="Поиск по нику или нарушению...">
+            </div>
+            
+            <div class="history-actions">
+                <button id="clearHistoryBtn" class="clear-history-btn">
+                    <i class="fas fa-trash"></i>
+                    Очистить историю
+                </button>
+            </div>
+            
+            <div id="complaintsList"></div>
+        </div>
+        
+        <div class="tab-content" id="telegram-tab">
+            <h2 class="section-title">
+                <i class="fab fa-telegram"></i>
+                <span>Интеграция с Telegram</span>
+            </h2>
+            
+            <div class="telegram-section">
+                <p>Подключите Telegram бота для получения истории жалоб и быстрого доступа к шаблонам прямо в мессенджере.</p>
+                
+                <div class="form-group">
+                    <label for="telegramToken">Токен бота Telegram</label>
+                    <input type="text" id="telegramToken" value="8056854372:AAFT0B_hCprfHilaaMguwvijL8FHlgUl1ys" readonly>
+                </div>
+                
+                <div class="form-group">
+                    <label for="telegramChatId">Ваш Chat ID</label>
+                    <input type="text" id="telegramChatId" value="995548802" readonly>
+                </div>
+                
+                <div class="telegram-controls">
+                    <button id="testTelegramBtn">
+                        <i class="fas fa-paper-plane"></i>
+                        Тест отправки
+                    </button>
+                    <button id="syncTelegramBtn">
+                        <i class="fas fa-sync"></i>
+                        Синхронизировать с ботом
+                    </button>
+                </div>
+                
+                <div id="telegramStatus" class="timestamp" style="margin-top: 15px;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="redirectModal">
+        <div class="modal-content">
+            <h2>Переход на форум</h2>
+            <p>Жалоба сгенерирована и скопирована в буфер обмена. Вы будете перенаправлены на страницу создания жалобы на форуме.</p>
+            <p>После публикации не забудьте отметить жалобу как отправленную.</p>
+            <div class="modal-buttons">
+                <button id="confirmRedirect">Перейти сейчас</button>
+                <button id="cancelRedirect">Отменить</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="auto-save-indicator" id="autoSaveIndicator">
+        <i class="fas fa-check-circle"></i>
+        <span>Автосохранение выполнено</span>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Элементы формы
+            const affiliationSelect = document.getElementById('affiliation');
+            const affiliationNameGroup = document.getElementById('affiliationNameGroup');
+            const affiliationNameLabel = document.getElementById('affiliationNameLabel');
+            const affiliationNameInput = document.getElementById('affiliationName');
+            const generateBtn = document.getElementById('generateBtn');
+            const previewSection = document.getElementById('preview-section');
+            const complaintPreview = document.getElementById('complaintPreview');
+            const copyBtn = document.getElementById('copyBtn');
+            const publishBtn = document.getElementById('publishBtn');
+            const saveDraftBtn = document.getElementById('saveDraftBtn');
+            const redirectModal = document.getElementById('redirectModal');
+            const confirmRedirect = document.getElementById('confirmRedirect');
+            const cancelRedirect = document.getElementById('cancelRedirect');
+            const complaintsList = document.getElementById('complaintsList');
+            const serverOptions = document.querySelectorAll('.server-option');
+            const themeSwitcher = document.getElementById('themeSwitcher');
+            const progressBar = document.getElementById('progressBar');
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const searchInput = document.getElementById('searchInput');
+            const autoSaveIndicator = document.getElementById('autoSaveIndicator');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            const violationDateInput = document.getElementById('violationDate');
+            
+            // Элементы для шаблонов
+            const nicknameTemplatesContainer = document.getElementById('nicknameTemplates');
+            const violationTemplatesContainer = document.getElementById('violationTemplates');
+            const newNicknameTemplateInput = document.getElementById('newNicknameTemplate');
+            const newViolationTemplateInput = document.getElementById('newViolationTemplate');
+            const addNicknameTemplateBtn = document.getElementById('addNicknameTemplateBtn');
+            const addViolationTemplateBtn = document.getElementById('addViolationTemplateBtn');
+            const nicknameSuggestions = document.getElementById('nicknameSuggestions');
+            const violationSuggestions = document.getElementById('violationSuggestions');
+            const yourNicknameInput = document.getElementById('yourNickname');
+            const violationTextarea = document.getElementById('violation');
+            
+            // Элементы для Telegram
+            const testTelegramBtn = document.getElementById('testTelegramBtn');
+            const syncTelegramBtn = document.getElementById('syncTelegramBtn');
+            const telegramStatus = document.getElementById('telegramStatus');
+            
+            // Текущий выбранный сервер
+            let currentServer = '1';
+            
+            // Загрузка шаблонов из localStorage
+            function loadTemplates() {
+                const nicknameTemplates = JSON.parse(localStorage.getItem('nicknameTemplates') || '{}');
+                const violationTemplates = JSON.parse(localStorage.getItem('violationTemplates') || '{}');
+                
+                // Очищаем контейнеры
+                nicknameTemplatesContainer.innerHTML = '';
+                violationTemplatesContainer.innerHTML = '';
+                
+                // Сортируем шаблоны по частоте использования
+                const sortedNicknames = Object.entries(nicknameTemplates)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 10); // Показываем топ-10
+                
+                const sortedViolations = Object.entries(violationTemplates)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 10); // Показываем топ-10
+                
+                // Добавляем шаблоны в контейнеры
+                sortedNicknames.forEach(([nickname, count]) => {
+                    const templateItem = document.createElement('div');
+                    templateItem.className = 'template-item';
+                    templateItem.innerHTML = `
+                        <span>${nickname}</span>
+                        <span class="count">${count}</span>
+                    `;
+                    templateItem.addEventListener('click', () => {
+                        yourNicknameInput.value = nickname;
+                        updateTemplateUsage('nicknameTemplates', nickname);
+                    });
+                    nicknameTemplatesContainer.appendChild(templateItem);
+                });
+                
+                sortedViolations.forEach(([violation, count]) => {
+                    const templateItem = document.createElement('div');
+                    templateItem.className = 'template-item';
+                    templateItem.innerHTML = `
+                        <span>${violation}</span>
+                        <span class="count">${count}</span>
+                    `;
+                    templateItem.addEventListener('click', () => {
+                        violationTextarea.value = violation;
+                        updateTemplateUsage('violationTemplates', violation);
+                    });
+                    violationTemplatesContainer.appendChild(templateItem);
+                });
+            }
+            
+            // Обновление счетчика использования шаблона
+            function updateTemplateUsage(templateType, value) {
+                const templates = JSON.parse(localStorage.getItem(templateType) || '{}');
+                templates[value] = (templates[value] || 0) + 1;
+                localStorage.setItem(templateType, JSON.stringify(templates));
+                loadTemplates();
+            }
+            
+            // Добавление нового шаблона
+            addNicknameTemplateBtn.addEventListener('click', () => {
+                const newNickname = newNicknameTemplateInput.value.trim();
+                if (newNickname) {
+                    updateTemplateUsage('nicknameTemplates', newNickname);
+                    newNicknameTemplateInput.value = '';
+                }
+            });
+            
+            addViolationTemplateBtn.addEventListener('click', () => {
+                const newViolation = newViolationTemplateInput.value.trim();
+                if (newViolation) {
+                    updateTemplateUsage('violationTemplates', newViolation);
+                    newViolationTemplateInput.value = '';
+                }
+            });
+            
+            // Показывать подсказки при клике (фокус)
+            yourNicknameInput.addEventListener('focus', () => {
+                const nicknameTemplates = JSON.parse(localStorage.getItem('nicknameTemplates') || '{}');
+                const sorted = Object.entries(nicknameTemplates)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5);
+
+                if (sorted.length > 0) {
+                    nicknameSuggestions.innerHTML = '';
+                    sorted.forEach(([nickname, count]) => {
+                        const item = document.createElement('div');
+                        item.className = 'suggestion-item';
+                        item.innerHTML = `<span>${nickname}</span><span class="suggestion-count">${count}</span>`;
+                        item.addEventListener('click', () => {
+                            yourNicknameInput.value = nickname;
+                            nicknameSuggestions.classList.add('hidden');
+                            updateTemplateUsage('nicknameTemplates', nickname);
+                        });
+                        nicknameSuggestions.appendChild(item);
+                    });
+                    nicknameSuggestions.classList.remove('hidden');
+                }
+            });
+
+            violationTextarea.addEventListener('focus', () => {
+                const violationTemplates = JSON.parse(localStorage.getItem('violationTemplates') || '{}');
+                const sorted = Object.entries(violationTemplates)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5);
+
+                if (sorted.length > 0) {
+                    violationSuggestions.innerHTML = '';
+                    sorted.forEach(([violation, count]) => {
+                        const item = document.createElement('div');
+                        item.className = 'suggestion-item';
+                        item.innerHTML = `<span>${violation}</span><span class="suggestion-count">${count}</span>`;
+                        item.addEventListener('click', () => {
+                            violationTextarea.value = violation;
+                            violationSuggestions.classList.add('hidden');
+                            updateTemplateUsage('violationTemplates', violation);
+                        });
+                        violationSuggestions.appendChild(item);
+                    });
+                    violationSuggestions.classList.remove('hidden');
+                }
+            });
+            
+            // Поиск suggestions для поля "Ваш ник"
+            yourNicknameInput.addEventListener('input', () => {
+                const searchText = yourNicknameInput.value.toLowerCase();
+                const nicknameTemplates = JSON.parse(localStorage.getItem('nicknameTemplates') || '{}');
+                
+                if (searchText.length > 1) {
+                    const filtered = Object.entries(nicknameTemplates)
+                        .filter(([nickname]) => nickname.toLowerCase().includes(searchText))
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, 5);
+                    
+                    if (filtered.length > 0) {
+                        nicknameSuggestions.innerHTML = '';
+                        filtered.forEach(([nickname, count]) => {
+                            const item = document.createElement('div');
+                            item.className = 'suggestion-item';
+                            item.innerHTML = `
+                                <span>${nickname}</span>
+                                <span class="suggestion-count">${count}</span>
+                            `;
+                            item.addEventListener('click', () => {
+                                yourNicknameInput.value = nickname;
+                                nicknameSuggestions.classList.add('hidden');
+                                updateTemplateUsage('nicknameTemplates', nickname);
+                            });
+                            nicknameSuggestions.appendChild(item);
+                        });
+                        nicknameSuggestions.classList.remove('hidden');
+                    } else {
+                        nicknameSuggestions.classList.add('hidden');
+                    }
+                } else {
+                    nicknameSuggestions.classList.add('hidden');
+                }
+            });
+            
+            // Поиск suggestions для поле "Нарушение"
+            violationTextarea.addEventListener('input', () => {
+                const searchText = violationTextarea.value.toLowerCase();
+                const violationTemplates = JSON.parse(localStorage.getItem('violationTemplates') || '{}');
+                
+                if (searchText.length > 1) {
+                    const filtered = Object.entries(violationTemplates)
+                        .filter(([violation]) => violation.toLowerCase().includes(searchText))
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, 5);
+                    
+                    if (filtered.length > 0) {
+                        violationSuggestions.innerHTML = '';
+                        filtered.forEach(([violation, count]) => {
+                            const item = document.createElement('div');
+                            item.className = 'suggestion-item';
+                            item.innerHTML = `
+                                <span>${violation}</span>
+                                <span class="suggestion-count">${count}</span>
+                            `;
+                            item.addEventListener('click', () => {
+                                violationTextarea.value = violation;
+                                violationSuggestions.classList.add('hidden');
+                                updateTemplateUsage('violationTemplates', violation);
+                            });
+                            violationSuggestions.appendChild(item);
+                        });
+                        violationSuggestions.classList.remove('hidden');
+                    } else {
+                        violationSuggestions.classList.add('hidden');
+                    }
+                } else {
+                    violationSuggestions.classList.add('hidden');
+                }
+            });
+            
+            // Скрытие suggestions при клике вне поля
+            document.addEventListener('click', (e) => {
+                if (!yourNicknameInput.contains(e.target) && !nicknameSuggestions.contains(e.target)) {
+                    nicknameSuggestions.classList.add('hidden');
+                }
+                if (!violationTextarea.contains(e.target) && !violationSuggestions.contains(e.target)) {
+                    violationSuggestions.classList.add('hidden');
+                }
+            });
+            
+            // Инициализация темы
+            if (localStorage.getItem('theme') === 'light') {
+                document.body.classList.add('light-theme');
+                themeSwitcher.innerHTML = '<i class="fas fa-sun"></i>';
+            }
+            
+            // Обработка переключения темы
+            themeSwitcher.addEventListener('click', function() {
+                document.body.classList.toggle('light-theme');
+                if (document.body.classList.contains('light-theme')) {
+                    localStorage.setItem('theme', 'light');
+                    themeSwitcher.innerHTML = '<i class="fas fa-sun"></i>';
+                } else {
+                    localStorage.setItem('theme', 'dark');
+                    themeSwitcher.innerHTML = '<i class="fas fa-moon"></i>';
+                }
+            });
+            
+            // Обработка переключения вкладок
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(tc => tc.classList.remove('active'));
+                    
+                    this.classList.add('active');
+                    document.getElementById(`${this.dataset.tab}-tab`).classList.add('active');
+                    
+                    if (this.dataset.tab === 'templates') {
+                        loadTemplates();
+                    }
+                });
+            });
+            
+            // Обработка выбора сервера
+            serverOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    serverOptions.forEach(opt => opt.classList.remove('active'));
+                    this.classList.add('active');
+                    currentServer = this.dataset.server;
+                    updateProgressBar();
+                });
+            });
+            
+            // Обработка выбора принадлежности
+            affiliationSelect.addEventListener('change', function() {
+                if (this.value === 'none') {
+                    affiliationNameGroup.classList.add('hidden');
+                } else {
+                    affiliationNameGroup.classList.remove('hidden');
+                    affiliationNameLabel.textContent = this.value === 'org' ? 
+                        'Название организации' : 'Название банды';
+                }
+                updateProgressBar();
+            });
+            
+            // Обновление индикатора прогресса
+            function updateProgressBar() {
+                const fields = [
+                    document.getElementById('yourNickname'),
+                    document.getElementById('violatorNickname'),
+                    document.getElementById('violationDate'),
+                    document.getElementById('violation'),
+                    document.getElementById('evidence')
+                ];
+                
+                let filledCount = 0;
+                fields.forEach(field => {
+                    if (field.value.trim() !== '') filledCount++;
+                });
+                
+                if (affiliationSelect.value !== 'none' && affiliationNameInput.value.trim() !== '') {
+                    filledCount++;
+                }
+                
+                const progress = (filledCount / (fields.length + 1)) * 100;
+                progressBar.style.width = `${progress}%`;
+            }
+            
+            // Автосохранение формы
+            const formFields = document.querySelectorAll('input, textarea, select');
+            formFields.forEach(field => {
+                field.addEventListener('input', function() {
+                    saveFormState();
+                    updateProgressBar();
+                });
+            });
+            
+            function saveFormState() {
+                const formData = {
+                    yourNickname: document.getElementById('yourNickname').value,
+                    violatorNickname: document.getElementById('violatorNickname').value,
+                    violationDate: document.getElementById('violationDate').value,
+                    violation: document.getElementById('violation').value,
+                    affiliation: affiliationSelect.value,
+                    affiliationName: affiliationNameInput.value,
+                    evidence: document.getElementById('evidence').value,
+                    server: currentServer
+                };
+                
+                localStorage.setItem('complaintFormData', JSON.stringify(formData));
+                
+                // Показать индикатор автосохранения
+                autoSaveIndicator.style.display = 'flex';
+                setTimeout(() => {
+                    autoSaveIndicator.style.display = 'none';
+                }, 2000);
+            }
+            
+            // Загрузка сохраненного состояния формы
+            function loadFormState() {
+                const savedData = localStorage.getItem('complaintFormData');
+                if (savedData) {
+                    const formData = JSON.parse(savedData);
+                    
+                    document.getElementById('yourNickname').value = formData.yourNickname || '';
+                    document.getElementById('violatorNickname').value = formData.violatorNickname || '';
+                    document.getElementById('violationDate').value = formData.violationDate || '';
+                    document.getElementById('violation').value = formData.violation || '';
+                    affiliationSelect.value = formData.affiliation || 'none';
+                    document.getElementById('evidence').value = formData.evidence || '';
+                    
+                    if (formData.affiliation !== 'none') {
+                        affiliationNameGroup.classList.remove('hidden');
+                        affiliationNameLabel.textContent = formData.affiliation === 'org' ? 
+                            'Название организации' : 'Название банды';
+                        affiliationNameInput.value = formData.affiliationName || '';
+                    }
+                    
+                    // Установка сервера
+                    if (formData.server) {
+                        serverOptions.forEach(opt => opt.classList.remove('active'));
+                        document.querySelector(`.server-option[data-server="${formData.server}"]`).classList.add('active');
+                        currentServer = formData.server;
+                    }
+                    
+                    updateProgressBar();
+                }
+            }
+            
+            // Загрузка состояния формы при загрузке страницы
+            loadFormState();
+            
+            // Перемещение между полями по Enter
+            const inputFields = document.querySelectorAll('input, textarea, select');
+            inputFields.forEach((field, index) => {
+                field.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (index < inputFields.length - 1) {
+                            inputFields[index + 1].focus();
+                        } else {
+                            generateBtn.focus();
+                        }
+                    }
+                });
+            });
+            
+            // Генерация жалобы
+            generateBtn.addEventListener('click', function() {
+                const yourNickname = document.getElementById('yourNickname').value;
+                const violatorNickname = document.getElementById('violatorNickname').value;
+                const violationDate = document.getElementById('violationDate').value;
+                const violation = document.getElementById('violation').value;
+                const affiliation = affiliationSelect.value;
+                const affiliationName = affiliationNameInput.value;
+                const evidence = document.getElementById('evidence').value;
+                
+                if (!yourNickname || !violatorNickname || !violation || !evidence) {
+                    alert('Заполните все обязательные поля!');
+                    return;
+                }
+                
+                if ((affiliation === 'org' || affiliation === 'gang') && !affiliationName) {
+                    alert('Введите название организации или банды!');
+                    return;
+                }
+                
+                // Обновляем использование шаблонов
+                if (yourNickname) updateTemplateUsage('nicknameTemplates', yourNickname);
+                if (violation) updateTemplateUsage('violationTemplates', violation);
+                
+                // Форматирование даты нарушения
+                const violationDateFormatted = violationDate ? 
+                    new Date(violationDate).toLocaleString('ru-RU') : 'Дата не указана';
+                
+                // Генерация текста жалобы по шаблону
+                let complaintText = `[CENTER][FONT=Book Antiqua][SIZE=6][IMG]https://i.imgur.com/fCg0qW9.png[/IMG]
+[IMG]https://i.imgur.com/gYURVeT.png[/IMG]
+${yourNickname}
+${violatorNickname}
+${violation}
+Дата нарушения: ${violationDateFormatted}
+${affiliation !== 'none' ? affiliationName : 'Не состоит в организации'}
+${evidence}
+[IMG]https://i.imgur.com/gYURVeT.png[/IMG][/SIZE][/FONT][/CENTER]`;
+                
+                complaintPreview.textContent = complaintText;
+                previewSection.classList.remove('hidden');
+                
+                // Сохраняем данные жалобы для дальнейшего использования
+                window.currentComplaint = {
+                    text: complaintText,
+                    data: {
+                        yourNickname,
+                        violatorNickname,
+                        violationDate,
+                        violationDateFormatted,
+                        violation,
+                        affiliation,
+                        affiliationName,
+                        evidence,
+                        server: currentServer,
+                        timestamp: new Date().toISOString(),
+                        status: 'draft'
+                    }
+                };
+            });
+            
+            // Копирование в буфер обмена
+            copyBtn.addEventListener('click', function() {
+                navigator.clipboard.writeText(window.currentComplaint.text)
+                    .then(() => {
+                        alert('Жалоба скопирована в буфер обмена!');
+                    })
+                    .catch(err => {
+                        console.error('Ошибка при копировании: ', err);
+                        alert('Не удалось скопировать текст. Скопируйте его вручную.');
+                    });
+            });
+            
+            // Публикация жалобы
+            publishBtn.addEventListener('click', function() {
+                redirectModal.style.display = 'flex';
+            });
+            
+            // Сохранение как черновик
+            saveDraftBtn.addEventListener('click', function() {
+                saveComplaint('draft');
+                alert('Жалоба сохранена как черновик!');
+                previewSection.classList.add('hidden');
+                loadComplaints();
+            });
+            
+            // Подтверждение перехода
+            confirmRedirect.addEventListener('click', function() {
+                const affiliation = window.currentComplaint.data.affiliation;
+                const server = window.currentComplaint.data.server;
+                let redirectUrl;
+                
+                // Определяем ссылку в зависимости от сервера и принадлежности
+                if (server === '1') {
+                    if (affiliation === 'none') {
+                        redirectUrl = 'https://forum.radmir.games/forums/Жалобы-на-игроков-не-сост-в-организациях.194/create-thread';
+                    } else if (affiliation === 'org') {
+                        redirectUrl = 'https://forum.radmir.games/forums/Жалобы-на-игроков-сост-в-гос-структурах.195/create-thread';
+                    } else {
+                        redirectUrl = 'https://forum.radmir.games/forums/Жалобы-на-игроков-сост-в-криминальных-структурах.196/create-thread';
+                    }
+                } else { // server 12
+                    if (affiliation === 'none') {
+                        redirectUrl = 'https://forum.radmir.games/forums/Жалобы-на-игроков-не-состоящих-во-фракциях.534/create-thread';
+                    } else if (affiliation === 'org') {
+                        redirectUrl = 'https://forum.radmir.games/forums/Жалобы-на-игроков-состоящих-в-гос-структурах.535/create-thread';
+                    } else {
+                        redirectUrl = 'https://forum.radmir.games/forums/Жалобы-на-игроков-состоящих-в-бандах.536/create-thread';
+                    }
+                }
+                
+                // Копируем жалобу в буфер обмена
+                navigator.clipboard.writeText(window.currentComplaint.text)
+                    .then(() => {
+                        console.log('Жалоба скопирована в буфер обмена');
+                    })
+                    .catch(err => {
+                        console.error('Ошибка при копировании: ', err);
+                    });
+                
+                // Если это жалоба из истории, обновляем ее статус, а не создаем новую
+                if (window.currentComplaint.data.timestamp && window.currentComplaint.data.status !== 'published') {
+                    const complaints = JSON.parse(localStorage.getItem('complaints') || '[]');
+                    const complaintIndex = complaints.findIndex(c => c.timestamp === window.currentComplaint.data.timestamp);
+                    
+                    if (complaintIndex !== -1) {
+                        complaints[complaintIndex].status = 'published';
+                        localStorage.setItem('complaints', JSON.stringify(complaints));
+                    }
+                } else {
+                    // Сохраняем новую жалобу со статусом "published"
+                    saveComplaint('published');
+                }
+                
+                // Открываем ссылку в новой вкладке
+                window.open(redirectUrl, '_blank');
+                
+                redirectModal.style.display = 'none';
+                previewSection.classList.add('hidden');
+                loadComplaints();
+            });
+            
+            cancelRedirect.addEventListener('click', function() {
+                redirectModal.style.display = 'none';
+            });
+            
+            // Очистка истории
+            clearHistoryBtn.addEventListener('click', function() {
+                if (confirm('Вы уверены, что хотите полностью очистить историю жалоб? Это действие нельзя отменить.')) {
+                    localStorage.removeItem('complaints');
+                    loadComplaints();
+                    alert('История жалоб очищена!');
+                }
+            });
+            
+            // Поиск по жалобам
+            searchInput.addEventListener('input', function() {
+                loadComplaints();
+            });
+            
+            // Функция для сохранения жалобы в localStorage
+            function saveComplaint(status) {
+                if (!window.currentComplaint) return;
+                
+                window.currentComplaint.data.status = status;
+                window.currentComplaint.data.timestamp = new Date().toISOString();
+                
+                const complaints = JSON.parse(localStorage.getItem('complaints') || '[]');
+                complaints.push(window.currentComplaint.data);
+                
+                // Лимит: оставляем только последние 500 жалоб
+                const MAX_COMPLAINTS = 500;
+                if (complaints.length > MAX_COMPLAINTS) {
+                    // Удаляем самые старые жалобы (первые в массиве)
+                    complaints.splice(0, complaints.length - MAX_COMPLAINTS);
+                }
+                
+                localStorage.setItem('complaints', JSON.stringify(complaints));
+            }
+            
+            // Функция для загрузки жалоб из localStorage
+            function loadComplaints() {
+                const complaints = JSON.parse(localStorage.getItem('complaints') || '[]');
+                complaintsList.innerHTML = '';
+                
+                const searchTerm = searchInput.value.toLowerCase();
+                
+                if (complaints.length === 0) {
+                    complaintsList.innerHTML = '<p>У вас нет сохраненных жалоб.</p>';
+                    return;
+                }
+                
+                // Сортируем жалобы: опубликованные внизу, старые сверху
+                const sortedComplaints = [...complaints].sort((a, b) => {
+                    if (a.status === 'published' && b.status !== 'published') return 1;
+                    if (a.status !== 'published' && b.status === 'published') return -1;
+
+                    const dateA = a.violationDate ? new Date(a.violationDate) : new Date(a.timestamp);
+                    const dateB = b.violationDate ? new Date(b.violationDate) : new Date(b.timestamp);
+                    return dateA - dateB; // старые сверху
+                });
+                
+                // Фильтрация по поисковому запросу
+                const filteredComplaints = sortedComplaints.filter(complaint => {
+                    return (
+                        complaint.yourNickname.toLowerCase().includes(searchTerm) ||
+                        complaint.violatorNickname.toLowerCase().includes(searchTerm) ||
+                        complaint.violation.toLowerCase().includes(searchTerm)
+                    );
+                });
+                
+                if (filteredComplaints.length === 0) {
+                    complaintsList.innerHTML = '<p>Жалоб по вашему запросу не найдено.</p>';
+                    return;
+                }
+                
+                filteredComplaints.forEach((complaint, index) => {
+                    const complaintItem = document.createElement('div');
+                    complaintItem.classList.add('complaint-item');
+                    
+                    // Определяем статус и цвет в зависимости от времени
+                    const violationDate = complaint.violationDate ? new Date(complaint.violationDate) : new Date(complaint.timestamp);
+                    const now = new Date();
+                    const hoursDiff = (now - violationDate) / (1000 * 60 * 60);
+
+                    let statusClass = 'complaint-new';
+                    let statusText = 'Новая';
+                    let timeLeft = '';
+                    let isPublished = complaint.status === 'published';
+
+                    if (isPublished) {
+                        statusClass = 'complaint-published';
+                        statusText = 'Отправлена';
+                    } else {
+                        if (hoursDiff > 72) {
+                            statusClass = 'complaint-expired';
+                            statusText = 'Просрочена';
+                        } else if (hoursDiff > 60) {
+                            statusClass = 'complaint-60h';
+                            statusText = '60+ часов';
+                            timeLeft = `Осталось: ${Math.round(72 - hoursDiff)} часов`;
+                        } else if (hoursDiff > 48) {
+                            statusClass = 'complaint-48h';
+                            statusText = '48+ часов';
+                            timeLeft = `Осталось: ${Math.round(72 - hoursDiff)} часов`;
+                        } else if (hoursDiff > 24) {
+                            statusClass = 'complaint-24h';
+                            statusText = '24+ часов';
+                            timeLeft = `Осталось: ${Math.round(72 - hoursDiff)} часов`;
+                        }
+                    }
+
+                    complaintItem.classList.add(statusClass);
+                    // Добавляем класс для затемнения, если жалоба отправлена
+                    if (isPublished) {
+                        complaintItem.classList.add('complaint-published-opacity');
+                    }
+                    
+                    let complaintText = `[CENTER][FONT=Book Antiqua][SIZE=6][IMG]https://i.imgur.com/fCg0qW9.png[/IMG]
+[IMG]https://i.imgur.com/gYURVeT.png[/IMG]
+${complaint.yourNickname}
+${complaint.violatorNickname}
+${complaint.violation}
+Дата нарушения: ${complaint.violationDateFormatted || new Date(complaint.timestamp).toLocaleString('ru-RU')}
+${complaint.affiliation !== 'none' ? complaint.affiliationName : 'Не состоит в организации'}
+${complaint.evidence}
+[IMG]https://i.imgur.com/gYURVeT.png[/IMG][/SIZE][/FONT][/CENTER]`;
+                    
+                    complaintItem.innerHTML = `
+                        <div class="status-badge ${statusClass.replace('complaint-', 'status-')}">${statusText}</div>
+                        <div><strong>Сервер:</strong> ${complaint.server}</div>
+                        <div><strong>Ваш ник:</strong> ${complaint.yourNickname}</div>
+                        <div><strong>Ник нарушителя:</strong> ${complaint.violatorNickname}</div>
+                        <div><strong>Нарушение:</strong> ${complaint.violation.substring(0, 100)}${complaint.violation.length > 100 ? '...' : ''}</div>
+                        <div><strong>Дата нарушения:</strong> ${complaint.violationDateFormatted || new Date(complaint.timestamp).toLocaleString('ru-RU')}</div>
+                        <div class="timestamp">Создана: ${new Date(complaint.timestamp).toLocaleString()}</div>
+                        ${timeLeft ? `<div class="time-left">${timeLeft}</div>` : ''}
+                    `;
+                    
+                    if (complaint.status !== 'published') {
+                        const actionButtons = document.createElement('div');
+                        actionButtons.classList.add('action-buttons');
+                        
+                        if (complaint.status === 'draft') {
+                            const publishBtn = document.createElement('button');
+                            publishBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Опубликовать';
+                            publishBtn.addEventListener('click', function() {
+                                // Копируем жалобу в буфер обмена
+                                navigator.clipboard.writeText(complaintText)
+                                    .then(() => {
+                                        console.log('Жалоба скопирована в буфер обмена из истории');
+                                    })
+                                    .catch(err => {
+                                        console.error('Ошибка при копировании: ', err);
+                                        alert('Не удалось скопировать текст. Скопируйте его вручную.');
+                                    });
+                                
+                                // Сразу обновляем статус жалобы в истории на "published"
+                                const complaints = JSON.parse(localStorage.getItem('complaints') || '[]');
+                                const complaintIndex = complaints.findIndex(c => c.timestamp === complaint.timestamp);
+                                
+                                if (complaintIndex !== -1) {
+                                    complaints[complaintIndex].status = 'published';
+                                    localStorage.setItem('complaints', JSON.stringify(complaints));
+                                }
+                                
+                                // Открываем модальное окно для перехода
+                                window.currentComplaint = {
+                                    text: complaintText,
+                                    data: {...complaint, status: 'published'} // Обновляем статус
+                                };
+                                
+                                // Перезагружаем список жалоб после изменения статуса
+                                loadComplaints();
+                                redirectModal.style.display = 'flex';
+                            });
+                            actionButtons.appendChild(publishBtn);
+                        }
+                        
+                        const reuseBtn = document.createElement('button');
+                        reuseBtn.innerHTML = '<i class="fas fa-redo"></i> Повторить';
+                        reuseBtn.addEventListener('click', function() {
+                            // Заполняем форму данными из жалобы
+                            document.getElementById('yourNickname').value = complaint.yourNickname;
+                            document.getElementById('violatorNickname').value = complaint.violatorNickname;
+                            document.getElementById('violationDate').value = complaint.violationDate || '';
+                            document.getElementById('violation').value = complaint.violation;
+                            affiliationSelect.value = complaint.affiliation;
+                            document.getElementById('evidence').value = complaint.evidence;
+                            
+                            if (complaint.affiliation !== 'none') {
+                                affiliationNameGroup.classList.remove('hidden');
+                                affiliationNameLabel.textContent = complaint.affiliation === 'org' ? 
+                                    'Название организации' : 'Название банды';
+                                affiliationNameInput.value = complaint.affiliationName;
+                            }
+                            
+                            // Установка сервера
+                            serverOptions.forEach(opt => opt.classList.remove('active'));
+                            document.querySelector(`.server-option[data-server="${complaint.server}"]`).classList.add('active');
+                            currentServer = complaint.server;
+                            
+                            updateProgressBar();
+                            saveFormState();
+                            
+                            // Переключение на вкладку формы
+                            tabs.forEach(t => t.classList.remove('active'));
+                            tabContents.forEach(tc => tc.classList.remove('active'));
+                            
+                            document.querySelector('.tab[data-tab="form"]').classList.add('active');
+                            document.getElementById('form-tab').classList.add('active');
+                        });
+                        actionButtons.appendChild(reuseBtn);
+                        
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.innerHTML = '<i class="fas fa-trash"></i> Удалить';
+                        deleteBtn.style.backgroundColor = '#333';
+                        deleteBtn.addEventListener('click', function() {
+                            if (confirm('Удалить эту жалобу?')) {
+                                const complaints = JSON.parse(localStorage.getItem('complaints') || '[]');
+                                // Находим индекс жалобы в оригинальном массиве
+                                const originalIndex = complaints.findIndex(c => 
+                                    c.timestamp === complaint.timestamp && 
+                                    c.yourNickname === complaint.yourNickname
+                                );
+                                if (originalIndex !== -1) {
+                                    complaints.splice(originalIndex, 1);
+                                    localStorage.setItem('complaints', JSON.stringify(complaints));
+                                    loadComplaints();
+                                }
+                            }
+                        });
+                        actionButtons.appendChild(deleteBtn);
+                        
+                        complaintItem.appendChild(actionButtons);
+                    }
+                    
+                    complaintsList.appendChild(complaintItem);
+                });
+            }
+            
+           // Функции для работы с Telegram
+testTelegramBtn.addEventListener('click', function() {
+    telegramStatus.textContent = 'Отправка тестового сообщения...';
+    
+    const token = document.getElementById('telegramToken').value;
+    const chatId = document.getElementById('telegramChatId').value;
+    
+    sendTelegramMessage(token, chatId, 'Тестовое сообщение от генератора жалоб. Бот работает корректно!')
+        .then(response => {
+            telegramStatus.textContent = 'Тестовое сообщение отправлено успешно!';
+            telegramStatus.style.color = 'var(--success-color)';
+        })
+        .catch(error => {
+            telegramStatus.textContent = 'Ошибка отправки: ' + error;
+            telegramStatus.style.color = 'var(--accent-color)';
+        });
+});
+
+syncTelegramBtn.addEventListener('click', function() {
+    telegramStatus.textContent = 'Синхронизация с Telegram...';
+    
+    const token = document.getElementById('telegramToken').value;
+    const chatId = document.getElementById('telegramChatId').value;
+    const complaints = JSON.parse(localStorage.getItem('complaints') || '[]');
+    
+    if (complaints.length === 0) {
+        telegramStatus.textContent = 'Нет жалоб для синхронизации';
+        return;
+    }
+    
+    // Формируем сообщение с инлайн-кнопками
+    let message = '📋 *История ваших жалоб:*\n\n';
+    
+    const recentComplaints = complaints.slice(-10).reverse();
+    
+    recentComplaints.forEach((complaint, index) => {
+        const status = complaint.status === 'published' ? '✅ Отправлена' : '📝 Черновик';
+        const date = new Date(complaint.timestamp).toLocaleDateString('ru-RU');
+        
+        message += `*${index + 1}\. ${escapeMarkdown(complaint.yourNickname)}* → ${escapeMarkdown(complaint.violatorNickname)}\n`;
+        message += `🔹 *Нарушение:* ${escapeMarkdown(complaint.violation.substring(0, 30))}${complaint.violation.length > 30 ? '…' : ''}\n`;
+        message += `🔹 *Статус:* ${escapeMarkdown(status)}\n`;
+        message += `🔹 *Дата нарушения:* ${complaint.violationDateFormatted || new Date(complaint.timestamp).toLocaleString('ru-RU')}
+\n\n`;
+    });
+        // Создаем инлайн-кнопки
+    const inlineKeyboard = {
+        inline_keyboard: [
+            [{
+                text: '📋 Открыть веб-интерфейс',
+                web_app: { url: window.location.href }
+            }],
+            [{
+                text: '⏰ Напоминание через 24 часа',
+                callback_data: 'reminder_24h'
+            }]
+        ]
+    };
+    
+    message += '_Нажмите кнопку ниже чтобы открыть веб-интерфейс для управления жалобами_';
+    
+    sendTelegramMessageWithButtons(token, chatId, message, inlineKeyboard)
+        .then(response => {
+            telegramStatus.textContent = 'История жалоб отправлена в Telegram!';
+            telegramStatus.style.color = 'var(--success-color)';
+        })
+        .catch(error => {
+            telegramStatus.textContent = 'Ошибка отправки: ' + error;
+            telegramStatus.style.color = 'var(--accent-color)';
+        });
+});
+
+// Новая функция для отправки сообщения с кнопками
+function sendTelegramMessageWithButtons(token, chatId, text, replyMarkup, useMarkdown = true) {
+    const vercelUrl = 'https://telegram-bot-proxy-three.vercel.app/api/telegram';
+    
+    const payload = {
+        token: token,
+        chatId: chatId,
+        text: text,
+        reply_markup: replyMarkup
+    };
+    
+    if (useMarkdown) {
+        payload.parse_mode = 'MarkdownV2';
+    }
+    
+    return fetch(vercelUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Ошибка сервера: ' + response.status);
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (!data.ok) {
+            throw new Error(data.description || data.error || 'Ошибка Telegram API');
+        }
+        return data;
+    })
+    .catch(error => {
+        console.error('Ошибка отправки:', error);
+        throw error;
+    });
+}
+
+// Функция для экранирования Markdown
+function escapeMarkdown(text) {
+    if (typeof text !== 'string') return text;
+    return text.replace(/([_*\[\]()~`>#+\-=|{}.!])/g, '\\$1');
+}
+
+// Обновленная функция отправки
+function sendTelegramMessage(token, chatId, text, useMarkdown = true) {
+    const vercelUrl = 'https://telegram-bot-proxy-three.vercel.app/api/telegram';
+    
+    const payload = {
+        token: token,
+        chatId: chatId,
+        text: text
+    };
+    
+    // Добавляем parse_mode только если нужно
+    if (useMarkdown) {
+        payload.parse_mode = 'MarkdownV2'; // Используем MarkdownV2 для лучшей поддержки
+    }
+    
+    return fetch(vercelUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Ошибка сервера: ' + response.status);
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (!data.ok) {
+            throw new Error(data.description || data.error || 'Ошибка Telegram API');
+        }
+        return data;
+    })
+    .catch(error => {
+        console.error('Ошибка отправки:', error);
+        throw error;
+    });
+}
+// Загружаем жалобы при загрузке страницы
+loadComplaints();
+// Загружаем шаблоны при загрузке страницы
+loadTemplates();
+        });
+    </script>
+</body>
+</html>
